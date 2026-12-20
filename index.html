@@ -172,7 +172,6 @@
         tr.innerHTML =
           '<td class="py-2 px-2 text-slate-400">' + (idx + 1) + '</td>' +
           '<td class="py-2 px-2"><input type="text" value="' + row.date + '" onchange="updateRow(' + idx + ', \'date\', this.value)" class="w-24 px-2 py-1.5 border border-slate-600 rounded bg-slate-900 text-slate-200" /></td>' +
-          '<td class="py-2 px-2"><input type="text" value="' + (row.bank || "") + '" placeholder="Bank" onchange="updateRow(' + idx + ', \'bank\', this.value)" class="w-24 px-2 py-1.5 border border-slate-600 rounded bg-slate-900 text-cyan-300 font-semibold" /></td>' +
           '<td class="py-2 px-2"><input type="text" value="' + row.item + '" onchange="updateRow(' + idx + ', \'item\', this.value)" class="w-full min-w-[140px] px-2 py-1.5 border border-slate-600 rounded bg-slate-900 text-slate-200" /></td>' +
           '<td class="py-2 px-2"><input type="number" step="0.01" value="' + row.amount + '" onchange="updateRow(' + idx + ', \'amount\', this.value)" class="w-24 px-2 py-1.5 border border-slate-600 rounded bg-slate-900 text-emerald-300" /></td>' +
           '<td class="py-2 px-2">' +
