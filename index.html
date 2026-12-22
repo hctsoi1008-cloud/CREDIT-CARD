@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Credit Card Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     @import url('https://googleapis.com');
@@ -14,7 +14,6 @@
     }
   </style>
 </head>
-
 <body class="bg-slate-900 min-h-screen p-4 md:p-8 text-slate-100">
 
   <div class="max-w-6xl mx-auto space-y-6">
@@ -24,7 +23,7 @@
       <p class="text-xs text-slate-400 mt-1">// 100% Local &amp; Private • Auto-Deducts PAID Items</p>
     </div>
 
-    <!-- Monthly Summary Dashboard (Only counts UNPAID items) -->
+    <!-- Monthly Summary Dashboard -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div class="bg-slate-800 p-5 rounded-2xl shadow border border-slate-700">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unpaid Total (S+K)</p>
@@ -40,11 +39,9 @@
       </div>
     </div>
 
-    <!-- Step 1: Select Card & Upload Receipt Image -->
+    <!-- Step 1: Select Card & Multi-Image OCR Scan -->
     <div class="bg-slate-800 p-6 rounded-2xl shadow border border-slate-700 space-y-4">
       <h2 class="text-base font-bold text-slate-200">[01] select_card &amp; scan_receipt()</h2>
-      
-      <!-- Card / Bank Selector -->
       <div>
         <label class="block text-xs text-slate-400 mb-1.5">Select Credit Card:</label>
         <select id="cardSelect" onchange="saveCardChoice()" class="w-full sm:w-96 px-3 py-2.5 border border-slate-600 rounded-xl bg-slate-900 text-cyan-300 font-semibold text-xs">
@@ -53,9 +50,8 @@
           <option value="HSBC EVERYMILE CREDIT CARD">HSBC EVERYMILE CREDIT CARD</option>
         </select>
       </div>
-
       <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center pt-1">
-        <input id="imageInput" type="file" accept="image/*" class="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-700 file:text-emerald-400 hover:file:bg-slate-600" />
+        <input id="imageInput" type="file" accept="image/*" multiple class="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-700 file:text-emerald-400 hover:file:bg-slate-600" />
         <button type="button" onclick="scanImage()" class="w-full sm:w-auto whitespace-nowrap bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs transition cursor-pointer">
           ▶ Run OCR Scan
         </button>
@@ -64,7 +60,7 @@
       <pre id="rawOcrBox" class="hidden bg-slate-950 text-slate-400 p-3 rounded-xl text-[11px] overflow-x-auto max-h-32 border border-slate-700"></pre>
     </div>
 
-    <!-- Step 2: Database Table (Clean Layout without Bank column) -->
+    <!-- Step 2: Database Table -->
     <div class="bg-slate-800 p-6 rounded-2xl shadow border border-slate-700 space-y-4">
       <div class="flex flex-wrap justify-between items-center gap-2">
         <h2 class="text-base font-bold text-slate-200">[02] expenses_db[]</h2>
@@ -74,7 +70,6 @@
           <button type="button" onclick="clearAll()" class="bg-red-950/60 hover:bg-red-900/60 text-red-400 text-xs font-semibold px-3 py-2 rounded-lg border border-red-800/50 cursor-pointer">clear_all()</button>
         </div>
       </div>
-
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
@@ -94,8 +89,7 @@
       </div>
     </div>
 
-
-    <!-- Step 3: Export Individual & Full PDF Statements -->
+    <!-- Step 3: Export PDF Statements -->
     <div class="bg-slate-800 p-6 rounded-2xl shadow border border-slate-700 space-y-4">
       <h2 class="text-base font-bold text-slate-200">[03] export_pdf()</h2>
       <div class="flex flex-wrap gap-3">
@@ -112,22 +106,31 @@
     </div>
   </div>
 
-  <script>
+
+   <script>
     const IGNORE_WORDS = [
       "total", "balance", "credit limit", "available", "statement", "payment due",
       "minimum payment", "previous", "transaction", "結餘", "信用額", "總額", "交易紀錄", "最低還款"
     ];
 
-    let expenses = JSON.parse(localStorage.getItem("cc_expenses_db_v3")) || [];
+    let expenses = JSON.parse(localStorage.getItem("cc_expenses_db_v4")) || [];
+    let selectedCard = localStorage.getItem("cc_selected_card") || "SCHK CATHAY MASTERCARD";
+    document.getElementById("cardSelect").value = selectedCard;
+    let sortAsc = true;
+
+    function saveCardChoice() {
+      selectedCard = document.getElementById("cardSelect").value;
+      localStorage.setItem("cc_selected_card", selectedCard);
+    }
 
     function saveDB() {
-      localStorage.setItem("cc_expenses_db_v3", JSON.stringify(expenses));
+      localStorage.setItem("cc_expenses_db_v4", JSON.stringify(expenses));
       renderTable();
     }
 
     function addRow() {
       const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, "/");
-      expenses.push({ date: todayStr, bank: "HSBC", item: "NEW ITEM", amount: 0, member: "SK", paid: "UNPAID" });
+      expenses.push({ date: todayStr, item: "NEW ITEM", amount: 0, member: "SK", paid: "UNPAID" });
       saveDB();
     }
 
@@ -145,7 +148,39 @@
       saveDB();
     }
 
-    amount;
+    function clearAll() {
+      if (confirm("Confirm reset: clear all records in expenses_db[]?")) {
+        expenses = [];
+        saveDB();
+      }
+    }
+
+    function sortByDate(toggle = true) {
+      if (toggle) sortAsc = !sortAsc;
+      expenses.sort((a, b) => {
+        const dateA = new Date(a.date.replace(/\//g, "-"));
+        const dateB = new Date(b.date.replace(/\//g, "-"));
+        if (isNaN(dateA) || isNaN(dateB)) {
+          return sortAsc ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date);
+        }
+        return sortAsc ? dateA - dateB : dateB - dateA;
+      });
+      saveDB();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("expenseTableBody");
+      tbody.innerHTML = "";
+
+      let total = 0, sumK = 0, sumS = 0, sumSK = 0;
+
+      expenses.forEach((row, idx) => {
+        if (row.paid !== "PAID") {
+          total += row.amount;
+          if (row.member === "K") sumK += row.amount;
+          else if (row.member === "S") sumS += row.amount;
+          else sumSK += row.amount;
+        }
 
         const remarkText = row.member === "SK" ? "$" + (row.amount / 2).toFixed(2) : "-";
 
@@ -153,7 +188,6 @@
         tr.innerHTML =
           '<td class="py-2 px-2 text-slate-400">' + (idx + 1) + '</td>' +
           '<td class="py-2 px-2"><input type="text" value="' + row.date + '" onchange="updateRow(' + idx + ', \'date\', this.value)" class="w-24 px-2 py-1.5 border border-slate-600 rounded bg-slate-900 text-slate-200" /></td>' +
-          '<td class="py-2 px-2"><input type="text" value="' + (row.bank || "") + '" placeholder="Bank" onchange="updateRow(' + idx + ', \'bank\', this.value)" class="w-24 px-2 py-1.5 border border-slate-600 rounded bg-slate-900 text-cyan-300 font-semibold" /></td>' +
           '<td class="py-2 px-2"><input type="text" value="' + row.item + '" onchange="updateRow(' + idx + ', \'item\', this.value)" class="w-full min-w-[140px] px-2 py-1.5 border border-slate-600 rounded bg-slate-900 text-slate-200" /></td>' +
           '<td class="py-2 px-2"><input type="number" step="0.01" value="' + row.amount + '" onchange="updateRow(' + idx + ', \'amount\', this.value)" class="w-24 px-2 py-1.5 border border-slate-600 rounded bg-slate-900 text-emerald-300" /></td>' +
           '<td class="py-2 px-2">' +
@@ -174,6 +208,7 @@
             '<button type="button" onclick="deleteRow(' + idx + ')" class="text-red-400 hover:text-red-300 font-bold px-2 py-1 cursor-pointer">[x]</button>' +
           '</td>';
         tbody.appendChild(tr);
+      });
 
       const finalKobe = sumK + sumSK / 2;
       const finalStep = sumS + sumSK / 2;
@@ -181,20 +216,6 @@
       document.getElementById("totalSpend").innerText = "$" + total.toFixed(2);
       document.getElementById("payKobe").innerText = "$" + finalKobe.toFixed(2);
       document.getElementById("payStep").innerText = "$" + finalStep.toFixed(2);
-
-        let sortAsc = true;
-
-    function sortByDate(toggle = true) {
-      if (toggle) sortAsc = !sortAsc;
-      expenses.sort((a, b) => {
-        const dateA = new Date(a.date.replace(/\//g, "-"));
-        const dateB = new Date(b.date.replace(/\//g, "-"));
-        if (isNaN(dateA) || isNaN(dateB)) {
-          return sortAsc ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date);
-        }
-        return sortAsc ? dateA - dateB : dateB - dateA;
-      });
-      saveDB();
     }
 
     function parseDetectedDate(line) {
@@ -230,148 +251,82 @@
         return;
       }
 
-      if (!fileInput.files.length) {
-        alert("Please select a receipt screenshot first.");
+      const totalFiles = fileInput.files.length;
+      if (totalFiles === 0) {
+        alert("Please select at least one receipt screenshot first.");
         return;
       }
 
       status.classList.remove("hidden");
       rawBox.classList.add("hidden");
-      status.innerText = "// Scanning image locally... please wait 3-5 seconds...";
+      status.innerText = "// Initializing local OCR engine...";
 
       try {
         const worker = await Tesseract.createWorker("eng");
-        const ret = await worker.recognize(fileInput.files[0]);
+        let addedCount = 0;
+        let combinedRawText = "";
+        const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, "/");
+
+        for (let i = 0; i < totalFiles; i++) {
+          status.innerText = "// Scanning image " + (i + 1) + " of " + totalFiles + "... please wait...";
+          const currentFile = fileInput.files.item(i);
+          const ret = await worker.recognize(currentFile);
+
+          combinedRawText += "=== IMAGE " + (i + 1) + " ===\n" + ret.data.text + "\n\n";
+
+          const lines = ret.data.text.split("\n").map(l => l.trim()).filter(l => l.length > 1);
+          let currentDetectedDate = todayStr;
+          let lastTextLine = "CARD TRANSACTION";
+
+          lines.forEach(line => {
+            const lower = line.toLowerCase();
+            if (lower === "outgoing" || lower.includes("split your bills")) return;
+
+            const foundDate = parseDetectedDate(line);
+            if (foundDate) {
+              currentDetectedDate = foundDate;
+              if (!line.match(/([0-9,]+\.[0-9]{2})/)) return;
+            }
+
+            if (IGNORE_WORDS.some(word => lower.includes(word))) return;
+
+            const priceMatch = line.match(/(?:HKD|\$|USD)?\s*([0-9,]+\.[0-9]{2})/i);
+
+            if (priceMatch) {
+              const amount = parseFloat(priceMatch[1].replace(/,/g, ""));
+              let sameLineItem = line.split(priceMatch[0])[0].replace(/[^a-zA-Z0-9\s&'-]/g, "").trim().toUpperCase();
+              let finalItem = sameLineItem.length >= 2 ? sameLineItem : lastTextLine;
+
+              if (amount > 0) {
+                expenses.push({
+                  date: currentDetectedDate,
+                  item: finalItem,
+                  amount: amount,
+                  member: "SK",
+                  paid: "UNPAID"
+                });
+                addedCount++;
+                lastTextLine = "CARD TRANSACTION";
+              }
+            } else {
+              const cleanedText = line.replace(/[^a-zA-Z0-9\s&'-]/g, "").trim().toUpperCase();
+              if (cleanedText.length >= 2 && isNaN(cleanedText)) {
+                lastTextLine = cleanedText;
+              }
+            }
+          });
+        }
+
         await worker.terminate();
 
         rawBox.classList.remove("hidden");
-        rawBox.innerText = "=== RAW OCR DETECTED TEXT ===\n" + ret.data.text;
-
-        const lines = ret.data.text.split("\n").map(l => l.trim()).filter(l => l.length > 1);
-        let addedCount = 0;
-        let currentDetectedDate = new Date().toISOString().slice(0, 10).replace(/-/g, "/");
-        let lastTextLine = "CARD TRANSACTION";
-
-        lines.forEach(line => {
-          const lower = line.toLowerCase();
-          if (lower === "outgoing" || lower.includes("split your bills")) return;
-
-          const foundDate = parseDetectedDate(line);
-          if (foundDate) {
-            currentDetectedDate = foundDate;
-            if (!line.match(/([0-9,]+\.[0-9]{2})/)) return;
-          }
-
-          if (IGNORE_WORDS.some(word => lower.includes(word))) return;
-
-          const priceMatch = line.match(/(?:HKD|\$|USD)?\s*([0-9,]+\.[0-9]{2})/i);
-
-          if (priceMatch) {
-            const amount = parseFloat(priceMatch[1].replace(/,/g, ""));
-            let sameLineItem = line.split(priceMatch[0])[0].replace(/[^a-zA-Z0-9\s&'-]/g, "").trim().toUpperCase();
-            let finalItem = sameLineItem.length >= 2 ? sameLineItem : lastTextLine;
-
-            if (amount > 0) {
-              expenses.push({
-                date: currentDetectedDate,
-                item: finalItem,
-                amount: amount,
-                member: "SK",
-                paid: "UNPAID"
-              });
-              addedCount++;
-              lastTextLine = "CARD TRANSACTION";
-            }
-          } else {
-            const cleanedText = line.replace(/[^a-zA-Z0-9\s&'-]/g, "").trim().toUpperCase();
-            if (cleanedText.length >= 2 && isNaN(cleanedText)) {
-              lastTextLine = cleanedText;
-            }
-          }
-        });
+        rawBox.innerText = combinedRawText;
 
         sortByDate(false);
 
         status.innerText = addedCount > 0
-          ? "// Success: +" + addedCount + " items added & sorted by date!"
-          : "// Warning: 0 decimal amounts matched. Check RAW OCR DETECTED TEXT below.";
-      } catch (err) {
-        status.innerText = "// Error: " + err.message;
-      }
-    }
-
-function clearAll() {
-      if (confirm("Confirm reset: clear all records in expenses_db[]?")) {
-        expenses = [];
-        saveDB();
-      }
-    }
-
-       function renderTable() {
-      const tbody = document.getElementById("expenseTableBody");
-      tbody.innerHTML = "";
-
-      let total = 0, sumK = 0, sumS = 0, sumSK = 0;
-
-      expenses.forEach((row, idx) => {
-        // 只有 UNPAID 先計入應付總額 (PAID 自動扣除)
-        if (row.paid !== "PAID") {
-          total += row.amount;
-          if (row.member === "K") sumK += row.amount;
-          else if (row.member === "S") sumS += row.amount;
-          else sumSK += row.
-      status.classList.remove("hidden");
-      rawBox.classList.add("hidden");
-      status.innerText = "// Scanning image locally... please wait 3-5 seconds...";
-
-      try {
-        const worker = await Tesseract.createWorker("eng");
-        const ret = await worker.recognize(fileInput.files[0]);
-        await worker.terminate();
-
-        rawBox.classList.remove("hidden");
-        rawBox.innerText = "=== RAW OCR DETECTED TEXT ===\n" + ret.data.text;
-
-        const lines = ret.data.text.split("\n").map(l => l.trim()).filter(l => l.length > 1);
-        let addedCount = 0;
-        const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, "/");
-        let lastTextLine = "CARD TRANSACTION";
-
-        lines.forEach(line => {
-          const lower = line.toLowerCase();
-          if (IGNORE_WORDS.some(word => lower.includes(word))) return;
-
-          const priceMatch = line.match(/(?:HKD|\$|USD)?\s*([0-9,]+\.[0-9]{2})/i);
-
-          if (priceMatch) {
-            const amount = parseFloat(priceMatch[1].replace(/,/g, ""));
-            let sameLineItem = line.split(priceMatch[0])[0].replace(/[^a-zA-Z0-9\s&'-]/g, "").trim().toUpperCase();
-            let finalItem = sameLineItem.length >= 2 ? sameLineItem : lastTextLine;
-
-            if (amount > 0) {
-              expenses.push({
-                date: todayStr,
-                bank: "BANK",
-                item: finalItem,
-                amount: amount,
-                member: "SK",
-                paid: "UNPAID"
-              });
-              addedCount++;
-              lastTextLine = "CARD TRANSACTION";
-            }
-          } else {
-            const cleanedText = line.replace(/[^a-zA-Z0-9\s&'-]/g, "").trim().toUpperCase();
-            if (cleanedText.length >= 2 && isNaN(cleanedText)) {
-              lastTextLine = cleanedText;
-            }
-          }
-        });
-
-        saveDB();
-        status.innerText = addedCount > 0
-          ? "// Success: +" + addedCount + " items added to expenses_db[]"
-          : "// Warning: 0 decimal amounts matched. Check RAW OCR DETECTED TEXT below.";
+          ? "// Success: Scanned " + totalFiles + " image(s), +" + addedCount + " items added & sorted!"
+          : "// Warning: 0 decimal amounts matched. Check RAW OCR text below.";
       } catch (err) {
         status.innerText = "// Error: " + err.message;
       }
@@ -379,85 +334,93 @@ function clearAll() {
 
         function exportPDF(memberCode, fullName) {
       let totalDue = 0;
-      let rowsHtml = "";
-      let rowNum = 1;
       const isFullReport = memberCode === "ALL";
       const currentCard = document.getElementById("cardSelect").value;
+      const filteredRows = [];
 
       expenses.forEach(row => {
         if (isFullReport || row.member === memberCode || row.member === "SK") {
           const isShared = row.member === "SK";
           const payableAmount = isFullReport ? row.amount : (isShared ? (row.amount / 2) : row.amount);
+          if (row.paid !== "PAID") totalDue += payableAmount;
 
-          if (row.paid !== "PAID") {
-            totalDue += payableAmount;
-          }
+          const remarkText = isFullReport
+            ? (isShared ? "Half: $" + (row.amount / 2).toFixed(2) + " each" : "100% (" + row.member + ")")
+            : (isShared ? "Half Price (Orig: $" + row.amount.toFixed(2) + ")" : "Personal (100%)");
 
-          let remarkText = "";
-          if (isFullReport) {
-            remarkText = isShared ? "Half: $" + (row.amount / 2).toFixed(2) + " each" : "100% (" + row.member + ")";
-          } else {
-            remarkText = isShared ? "Half Price (Orig: $" + row.amount.toFixed(2) + ")" : "Personal (100%)";
-          }
-
-          rowsHtml += [
-            "<tr>",
-            "<td style='text-align:center;'>" + (rowNum++) + "</td>",
-            "<td>" + row.date + "</td>",
-            "<td>" + row.item + "</td>",
-            "<td style='text-align:right;font-weight:bold;'>$" + payableAmount.toFixed(2) + "</td>",
-            "<td style='text-align:center;'>" + row.member + "</td>",
-            "<td style='text-align:center;'>" + row.paid + "</td>",
-            "<td>" + remarkText + "</td>",
-            "</tr>"
-          ].join("");
+          filteredRows.push({
+            date: row.date,
+            item: row.item,
+            amountStr: "$" + payableAmount.toFixed(2),
+            member: row.member,
+            paid: row.paid,
+            remark: remarkText
+          });
         }
       });
 
-      if (rowsHtml === "") {
+      if (filteredRows.length === 0) {
         alert("No expenses found to export!");
         return;
       }
 
-      const amountColHeader = isFullReport ? "Full Amount ($)" : "Payable ($)";
-      const totalLabel = isFullReport ? "Remaining Unpaid Total (S+K)" : "Remaining Unpaid Due (" + fullName + ")";
-
-      const htmlParts = [
-        "<!DOCTYPE html><html><head><title>" + fullName + "_Bill</title>",
-        "<style>",
-        "body { font-family: 'Courier New', Courier, monospace; padding: 30px; color: #000; background: #fff; }",
-        "h2 { margin-bottom: 4px; font-size: 20px; }",
-        ".subtitle { font-size: 14px; font-weight: bold; color: #1e293b; margin-bottom: 4px; }",
-        ".meta { color: #555; font-size: 12px; margin-bottom: 20px; }",
-        "table { width: 100%; border-collapse: collapse; font-size: 12px; }",
-        "th, td { border: 1px solid #333; padding: 8px; text-align: left; }",
-        "th { background-color: #e2e8f0; }",
-        ".total { text-align: right; margin-top: 20px; font-size: 16px; font-weight: bold; }",
-        "</style></head><body>",
-        "<h2>Credit Card Tracker - " + fullName + "</h2>",
-        "<div class='subtitle'>Credit Card: " + currentCard + "</div>",
-        "<div class='meta'>Generated on: " + new Date().toLocaleDateString() + " (Note: PAID items are automatically deducted from total)</div>",
-        "<table><thead><tr>",
-        "<th style='text-align:center;'>#</th>",
-        "<th>Date</th>",
-        "<th>Item</th>",
-        "<th style='text-align:right;'>" + amountColHeader + "</th>",
-        "<th style='text-align:center;'>Member</th>",
-        "<th style='text-align:center;'>Paid?</th>",
-        "<th>Remarks</th>",
-        "</tr></thead><tbody>" + rowsHtml + "</tbody></table>",
-        "<div class='total'>" + totalLabel + ": $" + totalDue.toFixed(2) + "</div>",
-        "<script>window.onload = function() { window.print(); };<\/script>",
-        "</body></html>"
-      ];
-
       const printWindow = window.open("", "_blank", "width=950,height=700");
-      printWindow.document.write(htmlParts.join(""));
-      printWindow.document.close();
+      const doc = printWindow.document;
+      doc.title = fullName + "_Bill";
+
+      const style = doc.createElement("style");
+      style.textContent = "body{font-family:'Courier New',monospace;padding:30px;color:#000;background:#fff}h2{margin:0 0 4px;font-size:20px}.sub{font-size:14px;font-weight:bold;margin-bottom:4px}.meta{color:#555;font-size:12px;margin-bottom:20px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:8px}th{background:#e2e8f0}.total{text-align:right;margin-top:20px;font-size:16px;font-weight:bold}";
+      doc.head.appendChild(style);
+
+      const h2 = doc.createElement("h2");
+      h2.textContent = "Credit Card Tracker - " + fullName;
+      doc.body.appendChild(h2);
+
+      const sub = doc.createElement("div");
+      sub.className = "sub";
+      sub.textContent = "Credit Card: " + currentCard;
+      doc.body.appendChild(sub);
+
+      const meta = doc.createElement("div");
+      meta.className = "meta";
+      meta.textContent = "Generated on: " + new Date().toLocaleDateString() + " (Note: PAID items are automatically deducted from total)";
+      doc.body.appendChild(meta);
+
+      const table = doc.createElement("table");
+      const thead = doc.createElement("thead");
+      const headRow = doc.createElement("tr");
+      ["#", "Date", "Item", isFullReport ? "Full Amount ($)" : "Payable ($)", "Member", "Paid?", "Remarks"].forEach(text => {
+        const th = doc.createElement("th");
+        th.textContent = text;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = doc.createElement("tbody");
+      filteredRows.forEach((r, i) => {
+        const tr = doc.createElement("tr");
+        [i + 1, r.date, r.item, r.amountStr, r.member, r.paid, r.remark].forEach((val, colIdx) => {
+          const td = doc.createElement("td");
+          td.textContent = val;
+          if (colIdx === 0 || colIdx === 4 || colIdx === 5) td.style.textAlign = "center";
+          if (colIdx === 3) { td.style.textAlign = "right"; td.style.fontWeight = "bold"; }
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      doc.body.appendChild(table);
+
+      const totalDiv = doc.createElement("div");
+      totalDiv.className = "total";
+      totalDiv.textContent = (isFullReport ? "Remaining Unpaid Total (S+K)" : "Remaining Unpaid Due (" + fullName + ")") + ": $" + totalDue.toFixed(2);
+      doc.body.appendChild(totalDiv);
+
+      setTimeout(() => { printWindow.print(); }, 250);
     }
 
     renderTable();
   </script>
 </body>
 </html>
-      }
